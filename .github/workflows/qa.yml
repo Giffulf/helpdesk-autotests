@@ -22,5 +22,14 @@ jobs:
       - name: Unit and integration tests
         run: npm test
         
+      # Запускаем сервер в фоне средствами GitHub
+      - name: Start test server
+        run: npm run start:test &
+        
+      # Ждем, пока сервер проснется
+      - name: Wait for server
+        run: npx wait-on http://localhost:3000/api/health --timeout 60000
+        
+      # Запускаем Cypress
       - name: Run E2E tests
-        run: npm run test:e2e:ci
+        run: npm run e2e
