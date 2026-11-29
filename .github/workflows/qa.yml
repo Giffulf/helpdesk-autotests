@@ -7,16 +7,13 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    
-    # Указываем, что все команды выполняются в папке practice4-helpdesk
-    defaults:
-      run:
-        working-directory: practice4-helpdesk
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
       
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           
@@ -26,7 +23,7 @@ jobs:
       - name: Unit and integration tests
         run: npm test
         
-      - name: Start test server and wait for health check
+      - name: Start test server
         run: |
           npm run start:test &
           npx wait-on http://127.0.0.1:3000/api/health --timeout 60000
