@@ -1,8 +1,4 @@
 name: HelpDesk autotests
-on:
-  push:
-  pull_request:
-name: QA Pipeline
 
 on:
   push:
@@ -11,32 +7,29 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    
+    # Указываем, что все команды выполняются в папке practice4-helpdesk
+    defaults:
+      run:
+        working-directory: practice4-helpdesk
+
     steps:
       - uses: actions/checkout@v4
+      
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          
       - name: Install dependencies
         run: npm install
+        
       - name: Unit and integration tests
         run: npm test
-      - name: Run Cypress E2E tests
+        
+      - name: Start test server and wait for health check
         run: |
-          npm run start:test > /tmp/test-server.log 2>&1 &
-          SERVER_PID=$!
-          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
-
-          for i in $(seq 1 30); do
-            if node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
-              echo "Test server is ready"
-              break
-            fi
-            if [ "$i" -eq 30 ]; then
-              echo "Server did not become healthy in time"
-              cat /tmp/test-server.log || true
-              exit 1
-            fi
-            sleep 1
-          done
-
-          npm run e2e
+          npm run start:test &
+          npx wait-on http://127.0.0.1:3000/api/health --timeout 60000
+          
+      - name: Run Cypress E2E tests
+        run: npm run e2e
