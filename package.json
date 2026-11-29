@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Учебный стенд для практической работы № 4 по автоматизации тестирования",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "start:test": "node test-server.js",
@@ -12,10 +14,12 @@
     "test:integration": "jest tests/integration --runInBand",
     "test:coverage": "jest --coverage --runInBand",
     "e2e": "cypress run",
-    "e2e:open": "cypress open"
+    "e2e:open": "cypress open",
+    "test:e2e:ci": "start-server-and-test start:test http://127.0.0.1:3000/api/health e2e"
   },
   "devDependencies": {
+    "cypress": "^15.0.0",
     "jest": "^30.0.0",
-    "cypress": "^15.0.0"
+    "start-server-and-test": "^3.0.13"
   }
 }
