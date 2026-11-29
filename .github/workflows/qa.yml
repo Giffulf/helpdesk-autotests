@@ -10,37 +10,36 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          
+          cache: 'npm'
+
       - name: Install dependencies
-        run: npm install
-        
+        run: npm ci
+
       - name: Unit and integration tests
         run: npm test
-        
-      # Запускаем сервер, отвязываем от терминала и пишем логи в файл
-      - name: Start test server
+
+      - name: Run E2E tests
         run: |
-          nohup npm run start:test > server.log 2>&1 &
-          echo "Сервер запущен, ждем..."
-          
-      # Проверяем доступность через curl в цикле
-      - name: Wait for server
-        run: |
-          for i in {1..30}; do
-            if curl -s http://localhost:3000/api/health | grep -q '"status":"ok"'; then
-              echo "Сервер успешно запущен!"
-              exit 0
+          npm run start:test > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'; then
+              echo "Server is ready"
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "Server did not become healthy in time"
+              cat /tmp/server.log || true
+              exit 1
             fi
             sleep 1
           done
-          echo "ОШИБКА: Сервер не ответил за 30 секунд. Логи сервера:"
-          cat server.log
-          exit 1
-          
-      - name: Run E2E tests
-        run: npm run e2e
+
+          npm run e2e
