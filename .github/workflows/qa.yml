@@ -22,28 +22,5 @@ jobs:
       - name: Unit and integration tests
         run: npm test
         
-      - name: Start test server
-        run: npm run start:test
-        background: true
-        
-      - name: Wait for server to be ready
-        run: |
-          echo "Ожидание сервера..."
-          for i in {1..30}; do
-            if curl -s http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'; then
-              echo "Сервер готов!"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Сервер не запустился вовремя."
-          exit 1
-          
-      - name: Run Cypress E2E tests
-        run: npm run e2e
-
-      - name: Stop test server
-        run: |
-          echo "Остановка сервера..."
-          pkill -f "node test-server.js" || true
-        if: always()
+      - name: Run E2E tests
+        run: npm run test:e2e:ci
