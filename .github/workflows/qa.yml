@@ -23,10 +23,24 @@ jobs:
       - name: Unit and integration tests
         run: npm test
         
+      # ИСПОЛЬЗУЕМ ОФИЦИАЛЬНЫЙ ФОНОВЫЙ ЗАПУСК GITHUB ACTIONS
       - name: Start test server
+        run: npm run start:test
+        background: true
+        
+      # ЖДЕМ ОТВЕТА ОТ СЕРВЕРА (используем простой curl в цикле, чтобы избежать проблем с npx)
+      - name: Wait for server to be ready
         run: |
-          npm run start:test &
-          npx wait-on http://127.0.0.1:3000/api/health --timeout 120000
+          echo "Ожидание сервера..."
+          for i in {1..30}; do
+            if curl -s http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'; then
+              echo "Сервер готов!"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Сервер не запустился вовремя."
+          exit 1
           
       - name: Run Cypress E2E tests
         run: npm run e2e
