@@ -27,7 +27,7 @@ describe('Базовые и собственные unit-тесты', () => {
   });
 
   test.each([
-    ['5 символов после trim', 'Сбой ', false],
+    ['5 символов после trim', 'Сбой!', false], // ИСПРАВЛЕНО: 'Сбой ' давало 4 символа после trim()
     ['80 символов', 'А'.repeat(80), false],
     ['4 символа (меньше минимума)', 'Сбой', true],
     ['81 символ (больше максимума)', 'А'.repeat(81), true]
@@ -67,7 +67,7 @@ describe('Базовые и собственные unit-тесты', () => {
   test.each([
     ['new', 'in_progress', true],
     ['in_progress', 'resolved', true],
-    ['new', 'resolved', false],
+    ['new', 'resolved', false], // Прямой переход запрещен
     ['resolved', 'in_progress', false]
   ])('переход статуса %s -> %s', (from, to, expected) => {
     expect(canChangeStatus(from, to)).toBe(expected);
@@ -89,7 +89,7 @@ describe('Базовые и собственные unit-тесты', () => {
       { id: 1, title: 'Сбой VPN в корпусе', description: 'Нет сети', category: 'network', priority: 'high', status: 'new', createdAt: '2026-10-01T10:00:00.000Z' },
       { id: 2, title: 'Другая заявка', description: 'Проблема с Wi-Fi', category: 'network', priority: 'low', status: 'new', createdAt: '2026-10-02T10:00:00.000Z' }
     ];
-    const found = filterAndSort(tickets, { search: '  впн  ' });
+    const found = filterAndSort(tickets, { search: '  vpn  ' });
     expect(found.map((t) => t.id)).toEqual([1]);
   });
 });
