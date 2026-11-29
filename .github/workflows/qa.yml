@@ -2,6 +2,11 @@ name: HelpDesk autotests
 on:
   push:
   pull_request:
+name: QA Pipeline
+
+on:
+  push:
+  pull_request:
 
 jobs:
   tests:
@@ -15,5 +20,23 @@ jobs:
         run: npm install
       - name: Unit and integration tests
         run: npm test
-      # Самостоятельное задание: добавить запуск Cypress E2E.
-      # Сначала запустите тестовый сервер и дождитесь /api/health.
+      - name: Run Cypress E2E tests
+        run: |
+          npm run start:test > /tmp/test-server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 30); do
+            if node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
+              echo "Test server is ready"
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "Server did not become healthy in time"
+              cat /tmp/test-server.log || true
+              exit 1
+            fi
+            sleep 1
+          done
+
+          npm run e2e

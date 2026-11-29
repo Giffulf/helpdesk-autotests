@@ -5,12 +5,9 @@ const PRIORITIES = ['low', 'medium', 'high'];
 const STATUSES = ['new', 'in_progress', 'resolved'];
 const PRIORITY_RANK = { low: 1, medium: 2, high: 3 };
 
-/**
- * Нормализует тему заявки: внешние и повторяющиеся пробелы незначимы.
- * Продукт передан студентам в исходном состоянии; корректность НЕ гарантируется.
- */
 function normalizeTitle(title) {
-  return typeof title === 'string' ? title.trim() : '';
+  if (typeof title !== 'string') return '';
+  return title.trim().replace(/\s+/g, ' ');
 }
 
 function validateTicketInput(input) {
@@ -19,7 +16,8 @@ function validateTicketInput(input) {
     return { input: 'Ожидается объект с данными заявки' };
   }
 
-  if (typeof input.title !== 'string' || input.title.length < 5 || input.title.length > 80) {
+  const normalizedTitle = normalizeTitle(input.title);
+  if (normalizedTitle.length < 5 || normalizedTitle.length > 80) {
     errors.title = 'Тема должна содержать от 5 до 80 символов';
   }
 
@@ -43,23 +41,24 @@ function canChangeStatus(from, to) {
   return false;
 }
 
-/**
- * Условия поиска объединяются оператором AND.
- * В результирующем списке первыми должны идти важные и новые заявки.
- */
 function filterAndSort(tickets, filters = {}) {
-  const search = String(filters.search || '').trim();
+  const search = String(filters.search || '').trim().toLowerCase();
   const status = String(filters.status || '').trim();
   const category = String(filters.category || '').trim();
+  const priority = String(filters.priority || '').trim();
+
   return tickets
     .filter((ticket) => {
       if (status && ticket.status !== status) return false;
       if (category && ticket.category !== category) return false;
+      if (priority && ticket.priority !== priority) return false;
       if (!search) return true;
-      return ticket.title.includes(search) || ticket.description.includes(search);
+      const inTitle = String(ticket.title || '').toLowerCase().includes(search);
+      const inDesc = String(ticket.description || '').toLowerCase().includes(search);
+      return inTitle || inDesc;
     })
     .sort((a, b) => {
-      const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      const byPriority = PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
       if (byPriority !== 0) return byPriority;
       return b.createdAt.localeCompare(a.createdAt);
     });
@@ -74,3 +73,4 @@ module.exports = {
   canChangeStatus,
   filterAndSort
 };
+
