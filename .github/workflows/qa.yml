@@ -22,14 +22,25 @@ jobs:
       - name: Unit and integration tests
         run: npm test
         
-      # Запускаем сервер в фоне средствами GitHub
+      # Запускаем сервер, отвязываем от терминала и пишем логи в файл
       - name: Start test server
-        run: npm run start:test &
-        
-      # Ждем, пока сервер проснется
+        run: |
+          nohup npm run start:test > server.log 2>&1 &
+          echo "Сервер запущен, ждем..."
+          
+      # Проверяем доступность через curl в цикле
       - name: Wait for server
-        run: npx wait-on http://localhost:3000/api/health --timeout 60000
-        
-      # Запускаем Cypress
+        run: |
+          for i in {1..30}; do
+            if curl -s http://localhost:3000/api/health | grep -q '"status":"ok"'; then
+              echo "Сервер успешно запущен!"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "ОШИБКА: Сервер не ответил за 30 секунд. Логи сервера:"
+          cat server.log
+          exit 1
+          
       - name: Run E2E tests
         run: npm run e2e
