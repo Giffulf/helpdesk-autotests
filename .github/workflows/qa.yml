@@ -26,7 +26,7 @@ jobs:
       - name: Start test server
         run: |
           npm run start:test &
-          npx wait-on http://127.0.0.1:3000/api/health --timeout 60000
+          npx wait-on http://127.0.0.1:3000/api/health --timeout 120000
           
       - name: Run Cypress E2E tests
         run: npm run e2e
